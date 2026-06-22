@@ -1,0 +1,18 @@
+# Private working material and internal documentation. README.md is the sole
+# public Markdown document for this repository.
+*.md
+!README.md
+docs/
+*.docx
+.agents/
+.c?dex/
+
+# The public source benchmark is large and is loaded locally or uploaded at runtime.
+data/MetroPT3*.csv
+MetroPT3(AirCompressor).csv/
+exports/
+
+# Python-generated local files
+__pycache__/
+.pytest_cache/
+*.py[cod]
