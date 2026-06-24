@@ -1,142 +1,107 @@
 # TelemetryQA
 
-**Data Quality Gate for Industrial Time-Series Telemetry**
+**A data-quality gate for industrial time-series telemetry.**
 
-TelemetryQA is a local Streamlit application for checking whether industrial wide-format telemetry is suitable for downstream reporting, dashboards, continuous analysis, and engineering review. It accepts MetroPT-style CSV files, standardizes their schema, identifies data-quality concerns, presents signal-health charts, and exports a concise engineering report.
+TelemetryQA is a Streamlit application for assessing whether wide-format industrial telemetry is ready for reporting, dashboards, engineering analysis, and downstream data workflows. It standardizes MetroPT-style CSV files, highlights quality concerns, visualizes signal health, and exports an engineering-ready review package.
 
-## What the Application Does
+> TelemetryQA evaluates data quality and statistical review signals. It does not diagnose equipment faults or predict asset failure.
 
-TelemetryQA works as a pre-analysis quality gate. It answers practical questions such as:
+## Highlights
 
-- Does the file have the expected telemetry fields?
-- Is the timestamp usable and consistently ordered?
-- Are samples missing, duplicated, or outside expected engineering bounds?
-- Are binary controller fields encoded as valid `0`/`1` values?
-- Are there data continuity concerns that matter for the intended use?
-- Which records should an engineer review before using the data downstream?
+- Validates expected telemetry fields and normalizes common column aliases.
+- Checks timestamps, missing values, duplicate records, conversion failures, binary encodings, and engineering-range violations.
+- Treats timestamp continuity according to the intended use: historical reporting or continuous telemetry.
+- Visualizes analog and digital trends, issue counts, signal health, and anomaly timelines.
+- Exports cleaned telemetry, issue findings, anomaly candidates, and a concise engineering report.
+- Includes reproducible sample data and automated test coverage for the core pipeline.
 
-The application reports data-quality and statistical-review findings. It does not diagnose equipment faults or predict physical asset failure.
-
-## Core Workflow
+## Workflow
 
 ```text
-CSV or generated sample
-        ↓
-Column normalization and schema validation
-        ↓
-Timestamp, completeness, range, duplicate, and encoding checks
-        ↓
-Optional signal-behavior and relationship checks
-        ↓
-Statistical anomaly review for analog signals
-        ↓
-Readiness score, dashboard, CSV exports, and Markdown report
+CSV input
+  -> schema normalization and validation
+  -> timestamp, completeness, range, duplicate, and encoding checks
+  -> optional signal-behaviour and relationship checks
+  -> statistical anomaly review
+  -> readiness score, dashboard, and exports
 ```
 
-## Features
+## Supported Data
 
-- Generate reproducible MetroPT-style samples for a fast demo.
-- Upload a MetroPT-style CSV, including files with a blank/`Unnamed: 0` raw-index column.
-- Load a local public benchmark when it is available.
-- Normalize common column aliases such as `Motor Current`, `DV electric`, and `Pressure Switch`.
-- Check missing timestamps, duplicate timestamps, complete duplicate records, timestamp ordering, missing analog values, invalid binary states, type-conversion failures, and analog range violations.
-- Select whether timestamp continuity is required for the intended use.
-- Display analog and digital trends, issue counts, signal health, and anomaly timelines.
-- Export cleaned telemetry, issue findings, anomaly candidates, and an engineering report.
+The application expects one timestamped sample per row. The canonical schema is:
 
-## Readiness Logic
-
-The readiness score is a transparent data-use indicator, not an equipment-health score.
-
-### Default: historical reporting or intermittent telemetry
-
-For historical dashboards and reporting, timestamp discontinuities are displayed for traceability but are not scored as failures. Historical exports may intentionally omit inactive, unarchived, or segmented intervals.
-
-### Continuous telemetry required
-
-For a use case that requires uninterrupted cadence, such as continuous modeling or time-aligned integration, select **Continuous telemetry required** in the sidebar. Timestamp discontinuities are then treated as communication gaps and lower the readiness score.
-
-### Optional checks
-
-Signal flatline, local spike, high-noise, and cross-signal relationship checks are disabled by default. They depend on controller-specific meanings and normal operating modes. Enable them only when the source-system semantics are known.
-
-## Supported Data Shape
-
-The application expects one timestamped sample per row. Canonical fields are:
-
-| Category | Columns |
-|---|---|
+| Category | Fields |
+| --- | --- |
 | Timestamp | `timestamp` |
 | Analog | `TP2`, `TP3`, `H1`, `DV_pressure`, `Reservoirs`, `Oil_temperature`, `Motor_current` |
 | Digital | `COMP`, `DV_eletric`, `Towers`, `MPG`, `LPS`, `Pressure_switch`, `Oil_level`, `Caudal_impulses` |
 
-If `Unnamed: 0` exists alongside `timestamp`, it is retained as `raw_index` and is never used as time.
+If an `Unnamed: 0` field is supplied with `timestamp`, TelemetryQA preserves it as `raw_index`; it is never treated as time.
 
-## Run Locally
+## Getting Started
 
-### 1. Clone the repository
+### Prerequisites
+
+- Python 3.10 or later
+- `pip`
+
+### Installation
 
 ```bash
 git clone git@github.com:SyedAaraiz0050/TelemetryQA.git
 cd TelemetryQA
+python -m venv .venv
 ```
 
-### 2. Create and activate a virtual environment
-
-Windows PowerShell:
+Activate the environment:
 
 ```powershell
-python -m venv .venv
+# Windows PowerShell
 .venv\Scripts\Activate.ps1
 ```
 
-macOS or Linux:
-
 ```bash
-python -m venv .venv
+# macOS or Linux
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+Install dependencies and launch the application:
 
 ```bash
 pip install -r requirements.txt
-```
-
-### 4. Start the application
-
-```bash
 streamlit run app.py
 ```
 
-Open the local address printed by Streamlit, usually `http://localhost:8501`.
+Streamlit prints a local address, typically `http://localhost:8501`.
 
-## Demo Data
+## Readiness Logic
 
-The repository includes:
+The readiness score indicates whether the data is suitable for the selected use; it is not an equipment-health score.
 
-- `data/sample_metropt_style_telemetry.csv` — compact synthetic sample.
-- `data/ground_truth_issues.csv` — known synthetic issue ledger.
-- `data/metropt_benchmark_subset_50mb.csv` — public-format benchmark subset suitable for upload testing.
+- **Historical reporting or intermittent telemetry:** Timestamp discontinuities are retained for traceability but do not lower the readiness score. Historical exports may intentionally omit inactive, unarchived, or segmented intervals.
+- **Continuous telemetry required:** Timestamp discontinuities are treated as communication gaps and lower the readiness score.
+- **Optional signal checks:** Flatline, local-spike, high-noise, and cross-signal relationship checks are disabled by default because their interpretation depends on controller-specific semantics and operating modes.
 
-The original public source file is intentionally kept local because its size exceeds GitHub's standard per-file limit. The application can still load it from a local path or through the upload control.
+## Included Data
 
-## Large Files
+| File | Purpose |
+| --- | --- |
+| `data/sample_metropt_style_telemetry.csv` | Compact synthetic data for a quick demonstration. |
+| `data/ground_truth_issues.csv` | Expected issue ledger for validation. |
+| `data/metropt_benchmark_subset_50mb.csv` | Public-format benchmark subset for upload testing. |
 
-The included Streamlit configuration permits uploads up to 512 MB. For very large files, use **Fast demo: first 50,000 rows** for a quick walkthrough, or use the full selected range when sufficient memory and processing time are available.
-
-Charts are downsampled for responsiveness while preserving rows associated with findings and anomaly candidates. Core quality checks operate on the selected analysis range.
+The original benchmark file is intentionally not stored in the repository because it exceeds GitHub's standard file-size limit. It can still be loaded locally or through the application upload control.
 
 ## Testing
 
-Run the automated checks with:
+Run the automated test suite with:
 
 ```bash
 python -m pytest -q
 ```
 
-The suite covers schema alias handling, the raw-index/timestamp distinction, generated data, quality rules, scoring, reporting, anomaly output, a real-style CSV fixture, and a 60,000-row pipeline check.
+The test suite covers schema aliases, timestamp and raw-index handling, generated sample data, quality rules, scoring, reporting, anomaly output, realistic CSV fixtures, and a 60,000-row pipeline check.
 
-## Project Boundary
+## Project Scope
 
-TelemetryQA is a generic industrial telemetry quality and anomaly-review application. MetroPT-style fields are used as a realistic public benchmark format. The application does not contain proprietary product logic and does not make equipment-diagnosis claims.
+TelemetryQA uses MetroPT-style fields as a realistic public benchmark format. It is a general industrial telemetry quality and anomaly-review application and does not contain proprietary product logic.
